@@ -1,0 +1,39 @@
+# Só os arquivos do site vão pro GitHub. Referências, PSDs, fotos originais,
+# o zip e a pasta "publicar" ficam só no computador.
+/*
+!/.gitignore
+!/.nojekyll
+!/CNAME
+!/index.html
+!/css/
+!/js/
+!/videos/
+!/COMPITADOR_AE.png
+!/MAO_COM_LAPIS.png
+!/SVG/
+
+!/bg/
+/bg/*
+!/bg/back.png
+!/bg/PORTIFOLIO.png
+
+!/PÁGINA 2/
+/PÁGINA 2/*
+!/PÁGINA 2/coroa.png
+!/PÁGINA 2/destaque.png
+!/PÁGINA 2/MOTION REEL.png
+!/PÁGINA 2/TAPER 1.png
+!/PÁGINA 2/TAPER 2.png
+
+!/pagina 3/
+/pagina 3/*
+!/pagina 3/CAMERA.png
+!/pagina 3/trofeu.png
+
+!/PÁGINA 4/
+/PÁGINA 4/*
+!/PÁGINA 4/foto-joao.png
+
+!/TELA CONTATO/
+/TELA CONTATO/*
+!/TELA CONTATO/mao-paz.png
