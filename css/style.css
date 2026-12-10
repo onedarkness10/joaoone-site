@@ -25,6 +25,19 @@ a { color: inherit; text-decoration: none; }
 /* Tudo é medido em 1920px; o zoom encolhe/aumenta pra caber em qualquer monitor.
    O player e o menu ficam de fora: são sobreposições que já se ajustam à tela. */
 .header, main > :not(.player) { zoom: var(--escala, 1); }
+/* Computador: da seção 2 em diante o conteúdo encolhe junto pra página caber inteira na altura da janela.
+   A seção continua com a largura toda da tela (fundo e granulado esticam até as bordas);
+   só o conteúdo fica centralizado (--sec-g = sobra de cada lado, calculada no main.js). */
+@media (min-width: 768px) {
+  main { overflow-x: clip; }
+  main > .reel, main > .galeria, main > .esp, main > .sobre, main > .contato {
+    zoom: var(--escala-sec, var(--escala, 1));
+    width: var(--sec-largura, 1920px);
+  }
+  main > .reel > *, main > .esp > *, main > .sobre > * { translate: var(--sec-g, 0px) 0; }
+  main > .galeria > *, main > .contato > * { translate: var(--sec-g, 0px) 40px; }
+  main > .reel > .reel__video:fullscreen { translate: none; }
+}
 .reel__rabiscos-mob, .galeria__rabiscos-mob, .sobre__rabiscos-mob, .contato__rabiscos-mob { display: none; }
 
 /* ===== Header fixo ===== */
@@ -174,13 +187,18 @@ body:not(.menu-aberto) .header:hover .header__menu-btn span { background: #f2f2f
 .home {
   position: relative;
   width: 1920px;
-  height: 1080px;
+  height: var(--home-h, 1080px); /* = altura da janela (calculada no main.js) */
   margin: 0 auto;
-  overflow: hidden;
+  /* corta só nas laterais: o notebook pode descer por cima da próxima seção */
+  overflow-x: clip;
+  overflow-y: visible;
+  z-index: 10;
 }
 
 /* Todos os elementos posicionados em px dentro do palco */
 .home > * { position: absolute; z-index: 2; }
+.home > .home__fundo { inset: 0; z-index: 0; overflow: hidden; }
+.home__fundo > * { position: absolute; }
 
 /* Camadas do paralaxe (de trás pra frente) */
 .home__bg {
@@ -192,7 +210,7 @@ body:not(.menu-aberto) .header:hover .header__menu-btn span { background: #f2f2f
 .home__palavra {
   z-index: 1;
   left: -64px;
-  top: -317px;
+  top: -444px; /* letras retas encostadas na header; as redondas (O) passam um tiquinho por baixo dela */
   width: 2049px;
   max-width: none;
   pointer-events: none;
@@ -200,9 +218,18 @@ body:not(.menu-aberto) .header:hover .header__menu-btn span { background: #f2f2f
 [data-speed] { will-change: transform; }
 
 .home__rosto     { left: 621px;  top: 374px;  width: 274px; }
+/* rostinho animado: sem controles, sem clique, não dá pra pausar */
+video.home__rosto, img.home__rosto--anim { pointer-events: none; user-select: none; height: auto; }
 .home__portfolio { left: 898px;  top: 322px;  width: 138px; }
 .home__logo      { left: 910px;  top: 407px;  width: 409px; }
+/* logo em SVG na página (os 3 O viram um slider no clique, ver main.js) */
+svg.home__logo { height: auto; overflow: visible; }
+.home__logo .letra { fill: #000; }
+.slot-o { cursor: pointer; }
+.slot-o__area { fill: transparent; pointer-events: all; }
 .home__cargo     { left: 603px;  top: 676px;  width: 714px; }
+/* janela mais baixa que 1080: o bloco do meio sobe junto, o notebook acompanha o rodapé */
+.home__rosto, .home__portfolio, .home__logo, .home__cargo, .home__botoes, .home__mao { margin-top: calc(-1 * var(--home-sobe, 0px)); }
 
 /* Botões */
 .home__botoes {
@@ -246,13 +273,29 @@ body:not(.menu-aberto) .header:hover .header__menu-btn span { background: #f2f2f
 }
 .btn:hover { background: #0e0e0e; color: #fff; transform: translateY(-2px); }
 .btn:hover span::after { transform: scaleX(1) rotate(-1.5deg); }
+/* computador: botões da home 15% maiores */
+@media (min-width: 768px) {
+  .home__botoes .btn { width: 299px; height: 87px; font-size: 34.5px; }
+}
 
 /* Decorações: mão com a ponta do lápis no "O" do logo, notebook no canto */
 .home__mao,
-.home__laptop { z-index: 3; pointer-events: none; }
+.home__laptop { z-index: 3; cursor: default; }
+/* mexidinha ao passar o mouse (usa rotate, que soma com o paralaxe do transform) */
+.home__mao { transform-origin: 85% 85%; }
+.home__laptop { transform-origin: 50% 90%; }
+.home > .home__botoes { z-index: 4; } /* botões sempre clicáveis, mesmo com o notebook encostando */
+.home__mao.mexendo,
+.home__laptop.mexendo { animation: mexidinha .65s ease-in-out; }
+@keyframes mexidinha {
+  0%, 100% { rotate: 0deg; }
+  20% { rotate: -4deg; }
+  45% { rotate: 3deg; }
+  70% { rotate: -1.5deg; }
+}
 /* ponta do lápis em ~(15px, 317px) da imagem → encosta na borda direita do "O" */
-.home__mao    { left: 1301px; top: 157px; width: 376px; }
-.home__laptop { left: 30px;   top: 700px; width: 360px; }
+.home__mao    { left: 1304px; top: 220px; width: 301px; } /* 20% menor, ponta do lápis no mesmo lugar */
+.home__laptop { left: 170px;  top: calc(var(--home-h, 1080px) - 410px); width: 384px; } /* mais perto do botão Projetos */ /* inteiro, encostado no rodapé da primeira tela */
 
 /* =========================================================
    SEÇÃO 2 — MOTION REEL (palco 1920 x 1080, medido da
@@ -937,7 +980,7 @@ body:not(.menu-aberto) .header:hover .header__menu-btn span { background: #f2f2f
   --extra: 0px; /* altura a mais quando "ver todos" abre outras linhas (JS) */
   position: relative;
   width: 1920px;
-  height: calc(1120px + var(--extra));
+  height: calc(1494px + var(--extra));
   margin: 0 auto;
   overflow: hidden;
   color: #e8e8e8;
@@ -1042,7 +1085,7 @@ body:not(.menu-aberto) .header:hover .header__menu-btn span { background: #f2f2f
 .galeria__fita { z-index: 4; pointer-events: none; }
 .galeria__fita img { display: block; width: 100%; opacity: 0; }
 .galeria__fita--1 { left: 1668px; top: 150px; width: 132px; transform: rotate(14deg); }
-.galeria__fita--2 { left: 690px; top: calc(966px + var(--extra)); width: 100px; transform: rotate(-52deg); transition: top .45s cubic-bezier(.4, 0, .2, 1); }
+.galeria__fita--2 { left: 690px; top: calc(1340px + var(--extra)); width: 100px; transform: rotate(-52deg); transition: top .45s cubic-bezier(.4, 0, .2, 1); }
 .galeria.desenhar .galeria__fita img { animation: colar-fita .6s cubic-bezier(.2, .8, .3, 1.15) forwards; }
 .galeria.desenhar .galeria__fita--1 img { animation-delay: .7s; }
 .galeria.desenhar .galeria__fita--2 img { animation-delay: 1s; --giro: 7deg; }
@@ -1092,8 +1135,8 @@ body:not(.menu-aberto) .header:hover .header__menu-btn span { background: #f2f2f
   top: 423px;
   width: 1557px;
   display: grid;
-  grid-template-columns: repeat(3, 499px);
-  column-gap: 30px;
+  grid-template-columns: repeat(4, 366px);
+  column-gap: 31px;
   row-gap: 22px;
 }
 .galeria__vazio {
@@ -1108,7 +1151,7 @@ body:not(.menu-aberto) .header:hover .header__menu-btn span { background: #f2f2f
 }
 .projeto {
   position: relative;
-  height: 253px;
+  height: 440px; /* capa quadrada (366) + nome */
   padding: 0;
   border: 1.5px solid #9b9b9b;
   background: #0b0b0b;
@@ -1135,7 +1178,7 @@ body:not(.menu-aberto) .header:hover .header__menu-btn span { background: #f2f2f
   left: 0;
   top: 0;
   width: 100%;
-  height: 178px;
+  aspect-ratio: 1;
   overflow: hidden;
   border-bottom: 1.5px solid #6f6f6f;
   background:
@@ -1175,7 +1218,22 @@ body:not(.menu-aberto) .header:hover .header__menu-btn span { background: #f2f2f
   transition: transform .25s, opacity .25s;
 }
 .projeto:hover .projeto__play { transform: scale(1.12); opacity: 1; }
-.projeto__info { position: absolute; left: 20px; right: 80px; top: 196px; }
+/* prévia em vídeo: aparece suave por cima da capa; o play some enquanto toca */
+.projeto__capa video { z-index: 1; opacity: 0; transition: opacity .35s ease; }
+.projeto.tocando .projeto__capa video { opacity: 1; }
+.projeto__play { z-index: 2; }
+.projeto.tocando .projeto__play { opacity: 0; transform: scale(.85); }
+/* prévia direto do Vimeo: iframe maior que o quadrado, cortado no centro (como object-fit: cover) */
+.projeto__previa-vimeo {
+  position: absolute; left: 50%; top: 50%; z-index: 1;
+  width: max(100%, calc(100% * var(--proporcao, 1)));
+  height: max(100%, calc(100% / var(--proporcao, 1)));
+  transform: translate(-50%, -50%);
+  border: 0; pointer-events: none;
+  opacity: 0; transition: opacity .35s ease;
+}
+.projeto.tocando .projeto__previa-vimeo.pronta { opacity: 1; }
+.projeto__info { position: absolute; left: 20px; right: 72px; bottom: 26px; }
 .projeto__nome {
   display: block;
   font: 500 19px/1 "IBM Plex Mono", monospace;
@@ -1196,8 +1254,8 @@ body:not(.menu-aberto) .header:hover .header__menu-btn span { background: #f2f2f
 }
 .projeto__mais {
   position: absolute;
-  right: 26px;
-  bottom: 20px;
+  right: 20px;
+  bottom: 18px;
   width: 36px;
   height: 36px;
   fill: none;
@@ -1211,7 +1269,7 @@ body:not(.menu-aberto) .header:hover .header__menu-btn span { background: #f2f2f
 /* ---- botão "ver todos" (papel rasgado) ---- */
 .galeria__ver-todos {
   left: 737px;
-  top: calc(973px + var(--extra));
+  top: calc(1347px + var(--extra));
   width: 457px;
   height: 68px;
   padding: 0;
@@ -1286,6 +1344,15 @@ body:not(.menu-aberto) .header:hover .header__menu-btn span { background: #f2f2f
 }
 @keyframes player-fade { from { opacity: 0; } }
 @keyframes player-entra { from { opacity: 0; transform: translateY(24px) scale(.97); } }
+.player__embed { position: relative; width: 100%; aspect-ratio: var(--proporcao, 16 / 9); background: #000; }
+.player__embed[hidden], .player__video[hidden], .player__sem-video[hidden] { display: none !important; }
+/* vídeo em pé (reels/stories): ocupa quase a altura toda da tela, centralizado */
+.player__embed.em-pe { width: min(calc(88vw - 44px), calc((100vh - 190px) * var(--proporcao))); margin: 0 auto; }
+/* a caixa do player encolhe junto, sem faixas pretas enormes dos lados */
+.player__caixa:has(.player__embed.em-pe:not([hidden])) { width: auto; }
+/* sem descrição: não deixa espaço vazio */
+.projeto__desc:empty, .player__desc:empty { display: none; }
+.player__embed iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
 .player__video {
   display: block;
   width: 100%;
@@ -1594,7 +1661,7 @@ body:not(.menu-aberto) .header:hover .header__menu-btn span { background: #f2f2f
 
   /* ---- home ---- */
   main > .home { zoom: var(--escala-mob, 1); width: 390px; height: 760px; }
-  .home__palavra   { left: -330px; top: -150px; width: 1050px; }
+  .home__palavra   { left: -330px; top: -206px; width: 1050px; }
   .home__rosto     { left: 29px;  top: 275px; width: 134px; }
   .home__portfolio { left: 164px; top: 250px; width: 68px; }
   .home__logo      { left: 170px; top: 292px; width: 200px; }
@@ -1602,7 +1669,7 @@ body:not(.menu-aberto) .header:hover .header__menu-btn span { background: #f2f2f
   .home__botoes    { top: 500px; gap: 18px; }
   .home .btn       { width: 150px; height: 52px; font-size: 21px; }
   .home__mao       { left: 262px; top: 88px;  width: 150px; }
-  .home__laptop    { left: -18px; top: 585px; width: 175px; }
+  .home__laptop    { left: -16px; top: 535px; width: 215px; }
 
   /* ---- motion reel ---- */
   main > .reel { zoom: var(--escala-mob, 1); width: 390px; height: 560px; }
@@ -1631,7 +1698,7 @@ body:not(.menu-aberto) .header:hover .header__menu-btn span { background: #f2f2f
   main > .galeria {
     zoom: var(--escala-mob, 1);
     width: 390px;
-    height: calc(330px + var(--n-cards, 4) * 226px + 120px);
+    height: calc(350px + var(--linhas, 2) * 237px + 110px);
   }
   .galeria::after { top: 300px; width: 70px; height: 300px; }
   .galeria__rabiscos { display: none; }
@@ -1655,20 +1722,19 @@ body:not(.menu-aberto) .header:hover .header__menu-btn span { background: #f2f2f
   .galeria__filtros li { flex: none; }
   .galeria__filtros li:first-child { margin-right: 0; }
   .galeria__filtros button { font-size: 14px; white-space: nowrap; }
-  .galeria__grade { left: 20px; top: 350px; width: 350px; grid-template-columns: 1fr; row-gap: 16px; }
+  .galeria__grade { left: 20px; top: 350px; width: 350px; grid-template-columns: repeat(2, 167px); column-gap: 16px; row-gap: 14px; }
   .galeria__vazio { left: 20px; top: 380px; width: 350px; font-size: 20px; }
-  .projeto { height: 210px; }
-  .projeto__capa { height: 150px; }
-  .projeto__tema { left: 14px; font-size: 60px; }
-  .projeto__play { width: 46px; height: 46px; }
-  .projeto__info { left: 14px; right: 56px; top: 162px; }
-  .projeto__nome { font-size: 15px; }
-  .projeto__desc { font-size: 12px; }
-  .projeto__mais { width: 30px; height: 30px; }
-  .galeria__ver-todos { left: 45px; top: calc(350px + var(--n-cards, 4) * 226px + 14px); width: 300px; height: 54px; }
+  .projeto { height: 223px; }
+  .projeto__tema { left: 10px; bottom: -6px; font-size: 38px; }
+  .projeto__play { width: 40px; height: 40px; margin: -20px 0 0 -20px; }
+  .projeto__info { left: 10px; right: 34px; bottom: 14px; }
+  .projeto__nome { font-size: 12px; }
+  .projeto__desc { margin-top: 5px; font-size: 10px; }
+  .projeto__mais { right: 8px; bottom: 11px; width: 22px; height: 22px; }
+  .galeria__ver-todos { left: 45px; top: calc(350px + var(--linhas, 2) * 237px + 14px); width: 300px; height: 54px; }
   .galeria__ver-todos-texto { gap: 14px; font-size: 15px; }
   .galeria__ver-todos svg { width: 30px; height: 18px; }
-  .galeria__fita--2 { left: 18px; top: calc(350px + var(--n-cards, 4) * 226px + 2px); width: 64px; }
+  .galeria__fita--2 { left: 18px; top: calc(350px + var(--linhas, 2) * 237px + 2px); width: 64px; }
 
   /* ---- ferramentas & especialidades ---- */
   /* peças grandes (cards, caderno, tarja) são encolhidas com scale a partir do canto */

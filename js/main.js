@@ -10,7 +10,7 @@ window.scrollTo({ top: 0, behavior: "instant" });
 // proporcionalmente (CSS: zoom: var(--escala)). Medidas de getBoundingClientRect
 // e do mouse vêm já escaladas, por isso dividimos por `escala` onde precisa.
 // No celular (até 767px) as seções já adaptadas usam um palco de 390px (--escala-mob).
-let escala = 1, escalaMob = 1;
+let escala = 1, escalaMob = 1, escalaSec = 1, sobraSec = 0;
 const mqCelular = matchMedia("(max-width: 767px)");
 function aplicarEscala() {
   const largura = document.documentElement.clientWidth;
@@ -18,10 +18,24 @@ function aplicarEscala() {
   escalaMob = largura / 390;
   document.documentElement.style.setProperty("--escala", escala);
   document.documentElement.style.setProperty("--escala-mob", escalaMob);
+  // computador: as seções depois da home encolhem até caber inteiras na altura da janela
+  escalaSec = Math.min(escala, window.innerHeight / 1080);
+  document.documentElement.style.setProperty("--escala-sec", escalaSec);
+  // a seção ocupa a tela toda; o palco de 1920 fica no meio, com essa sobra de cada lado
+  const larguraSec = largura / escalaSec;
+  sobraSec = (larguraSec - 1920) / 2;
+  document.documentElement.style.setProperty("--sec-largura", `${larguraSec}px`);
+  document.documentElement.style.setProperty("--sec-g", `${sobraSec}px`);
+  // home do tamanho exato da janela (entre 800 e 1080 do palco): um scroll já leva pra seção 2
+  const alturaHome = Math.round(Math.min(1080, Math.max(800, window.innerHeight / escala)));
+  document.documentElement.style.setProperty("--home-h", `${alturaHome}px`);
+  document.documentElement.style.setProperty("--home-sobe", `${Math.round((1080 - alturaHome) * 0.45)}px`);
 }
 aplicarEscala();
 // escala do palco atual (celular ou computador), pra converter medidas da tela
 const escalaAtual = () => (mqCelular.matches ? escalaMob : escala);
+// mesma coisa, pras seções 2 em diante (reel, galeria, especialidades, sobre, contato)
+const escalaSecao = () => (mqCelular.matches ? escalaMob : escalaSec);
 const aoRedimensionar = []; // funções que remedem coisas quando a tela muda
 let timerResize;
 window.addEventListener("resize", () => {
@@ -92,6 +106,95 @@ window.addEventListener(
   { passive: true }
 );
 atualizarParalaxe();
+
+// rostinho animado em loop. Chrome/Edge/Firefox: WebM transparente. Safari e iPhone não mostram
+// a transparência do WebM, então recebem a animação WebP. O desenho parado fica até a animação carregar.
+(function rostoAnimado() {
+  const rosto = home.querySelector(".home__rosto");
+  if (!rosto || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  const ua = navigator.userAgent;
+  const webkit = /iP(hone|ad|od)/.test(ua) || (/Safari/.test(ua) && !/Chrome|Chromium|Edg|Firefox|Android/.test(ua));
+  const trocar = (novo) => {
+    novo.className = rosto.className + " home__rosto--anim";
+    novo.alt = rosto.alt;
+    novo.setAttribute("aria-label", rosto.alt);
+    if (rosto.dataset.speed) novo.dataset.speed = rosto.dataset.speed;
+    novo.style.transform = rosto.style.transform;
+    rosto.replaceWith(novo);
+    const camada = camadas.find((c) => c.el === rosto); // o paralaxe passa a mover o novo
+    if (camada) camada.el = novo;
+    atualizarParalaxe();
+  };
+  if (webkit) {
+    const img = new Image();
+    img.onload = () => trocar(img);
+    img.src = "videos/rosto-loop.webp";
+  } else {
+    const v = Object.assign(document.createElement("video"), { muted: true, loop: true, autoplay: true, playsInline: true, preload: "auto" });
+    v.disablePictureInPicture = true;
+    v.setAttribute("disableremoteplayback", "");
+    v.addEventListener("canplay", () => { trocar(v); v.play().catch(() => {}); }, { once: true });
+    v.addEventListener("pause", () => v.play().catch(() => {})); // se algo pausar, volta a tocar
+    v.src = "videos/rosto-loop.webm";
+  }
+})();
+
+// slot dos 3 "O" empilhados da logo: cada clique sobe a tira um O (o de cima some, o do meio
+// vai pra cima, o de baixo vai pro meio e surge outro embaixo). Todos os O são cópias do O do meio.
+(function slotDosO() {
+  const logo = home.querySelector("svg.home__logo");
+  const meio = logo && logo.querySelector('[data-letra="O do meio"]');
+  if (!meio) return;
+  const NS = "http://www.w3.org/2000/svg";
+  const PASSO = 148; // distância entre um O e o próximo (medida no desenho)
+  const novo = (tag, attrs) => {
+    const el = document.createElementNS(NS, tag);
+    for (const k in attrs) el.setAttribute(k, attrs[k]);
+    return el;
+  };
+  // janela: a coluna dos O, do topo ao pé da logo
+  const defs = novo("defs", {});
+  const clip = novo("clipPath", { id: "janela-dos-o" });
+  clip.appendChild(novo("rect", { x: 110, y: 0, width: 135, height: 290.93 }));
+  defs.appendChild(clip);
+  logo.prepend(defs);
+
+  const slot = novo("g", { class: "slot-o", "clip-path": "url(#janela-dos-o)" });
+  slot.appendChild(novo("rect", { class: "slot-o__area", x: 110, y: 0, width: 135, height: 290.93 }));
+  const fita = novo("g", { class: "slot-o__fita" });
+  for (let k = -1; k <= 2; k++) { // cima (cortado), meio, baixo (cortado) e o próximo, escondido
+    const o = meio.cloneNode(true);
+    o.setAttribute("data-letra", "O");
+    o.setAttribute("transform", `translate(0 ${k * PASSO})`);
+    fita.appendChild(o);
+  }
+  slot.appendChild(fita);
+  logo.querySelectorAll('[data-letra^="O de"], [data-letra="O do meio"]').forEach((p) => p.remove());
+  logo.appendChild(slot);
+
+  let girando = false, fila = 0;
+  function girar() {
+    if (girando) { fila = Math.min(fila + 1, 3); return; } // cliques rápidos viram giros seguidos
+    girando = true;
+    const anim = fita.animate(
+      [{ transform: "translateY(0)" }, { transform: `translateY(${-PASSO}px)` }],
+      { duration: 520, easing: "cubic-bezier(.55, -0.15, .3, 1.3)" }
+    );
+    anim.onfinish = () => { // volta pro começo sem animar: como os O são iguais, não dá pra perceber
+      girando = false;
+      if (fila > 0) { fila--; girar(); }
+    };
+  }
+  slot.addEventListener("click", girar);
+})();
+// mexidinha na mão e no notebook ao passar o mouse (ou tocar, no celular)
+home.querySelectorAll(".home__mao, .home__laptop").forEach((el) => {
+  el.addEventListener("mouseenter", () => {
+    if (el.classList.contains("mexendo")) return; // deixa terminar a anterior
+    el.classList.add("mexendo");
+  });
+  el.addEventListener("animationend", () => el.classList.remove("mexendo"));
+});
 
 // ===== Rabiscos que se desenham ao descer (todas as seções) =====
 document.querySelectorAll(".rabisco").forEach((p) => {
@@ -200,11 +303,15 @@ document.querySelectorAll(".faixa__trilho").forEach((trilho) => {
 });
 
 // ===== Galeria de projetos =====
-// PRA ADICIONAR UM PROJETO: coloque o vídeo (e, se quiser, uma imagem de capa)
-// na pasta videos/ e preencha uma linha aqui. Temas: motion, social, branding,
-// comerciais, youtube. Sem "capa", o card mostra o nome do tema e um play.
+// PRA ADICIONAR UM PROJETO, preencha uma linha aqui:
+//   vimeo:  link do vídeo completo no Vimeo (abre no player ao clicar)
+//   previa: trechinho mudo em videos/ (toca no hover; no celular, quando o card aparece)
+//   capa:   imagem parada do card (opcional; sem capa aparece o nome do tema)
+//   video:  opcional, vídeo completo hospedado no próprio site (se não tiver Vimeo)
+//   (com Vimeo, a capa e o formato do player — deitado/em pé — vêm sozinhos do próprio vídeo)
+// Temas: motion, social, branding, comerciais, youtube.
 const PROJETOS = [
-  { titulo: "Nome do projeto", descricao: "Motion para campanha de lançamento.", tema: "motion",     video: "", capa: "" },
+  { titulo: "Chip na Copa",    descricao: "",                                    tema: "motion",     vimeo: "https://vimeo.com/1254083986/0f1351f589", previa: "", capa: "" },
   { titulo: "Nome do projeto", descricao: "Identidade visual + motion.",          tema: "branding",   video: "", capa: "" },
   { titulo: "Nome do projeto", descricao: "Conteúdo para redes sociais.",         tema: "social",     video: "", capa: "" },
   { titulo: "Nome do projeto", descricao: "Motion para aplicativo.",              tema: "motion",     video: "", capa: "" },
@@ -221,8 +328,10 @@ const TEMAS = {
   comerciais: "Comerciais",
   youtube: "YouTube",
 };
-const porTela = () => (mqCelular.matches ? 4 : 6); // cards visíveis antes de clicar em "ver todos"
-const ALTURA_LINHA = 275; // altura de um card (253) + espaço entre linhas (22)
+// cards quadrados: 4 por linha no computador, 2 no celular
+const colunas = () => (mqCelular.matches ? 2 : 4);
+const porTela = () => colunas() * 2; // duas linhas visíveis antes de clicar em "ver todos"
+const ALTURA_LINHA = 462; // altura de um card (440) + espaço entre linhas (22)
 
 const secaoGaleria = document.querySelector(".galeria");
 const grade = document.getElementById("galeria-grade");
@@ -232,7 +341,31 @@ const verTodosTexto = verTodos.querySelector(".galeria__ver-todos-texto");
 let filtroAtual = "todos";
 let mostrarTodos = false;
 
+// capa e proporção do vídeo direto do Vimeo (uma busca por vídeo, guardada)
+const cacheVimeo = new Map();
+function infoVimeo(link) {
+  if (!cacheVimeo.has(link)) {
+    cacheVimeo.set(link, fetch(`https://vimeo.com/api/oembed.json?width=960&url=${encodeURIComponent(link)}&v=${Math.floor(Date.now() / 36e5)}`) // muda a cada hora: pega a capa nova do Vimeo
+      .then((r) => (r.ok ? r.json() : null))
+      .then((j) => j && { capa: j.thumbnail_url, largura: j.width, altura: j.height })
+      .catch(() => null));
+  }
+  return cacheVimeo.get(link);
+}
+
+// celular/tablet (sem mouse): a prévia toca quando o card está bem visível na tela
+const comMouse = matchMedia("(hover: hover) and (pointer: fine)");
+const observadorPrevias = new WeakMap();
+const vigiaPrevias = new IntersectionObserver(
+  (entradas) => entradas.forEach((e) => {
+    const acoes = observadorPrevias.get(e.target);
+    if (acoes) (e.isIntersecting ? acoes.tocar : acoes.parar)();
+  }),
+  { threshold: 0.6 }
+);
+
 function montarGaleria() {
+  vigiaPrevias.disconnect();
   const lista = PROJETOS.filter((p) => filtroAtual === "todos" || p.tema === filtroAtual);
   const visiveis = mostrarTodos ? lista : lista.slice(0, porTela());
   grade.innerHTML = "";
@@ -254,18 +387,57 @@ function montarGaleria() {
       <svg class="projeto__mais" viewBox="0 0 36 36"><circle cx="18" cy="18" r="16.5" /><path d="M18,10 V26 M10,18 H26" /></svg>`;
     card.querySelector(".projeto__nome").textContent = p.titulo;
     card.querySelector(".projeto__desc").textContent = p.descricao;
-    card.addEventListener("click", () => abrirPlayer(p));
-    // prévia: com vídeo, toca mudo na capa enquanto o mouse está em cima
-    if (p.video) {
-      let previa;
-      card.addEventListener("mouseenter", () => {
-        if (!previa) {
-          previa = Object.assign(document.createElement("video"), { src: p.video, muted: true, loop: true, playsInline: true, preload: "none" });
-          card.querySelector(".projeto__capa").prepend(previa);
-        }
-        previa.play().catch(() => {});
+    // sem capa própria: usa a thumbnail do Vimeo
+    if (!p.capa && p.vimeo) {
+      infoVimeo(p.vimeo).then((info) => {
+        if (!info || !info.capa) return;
+        const img = Object.assign(document.createElement("img"), { src: info.capa, alt: "", loading: "lazy" });
+        const tema = card.querySelector(".projeto__tema");
+        if (tema) tema.replaceWith(img);
       });
-      card.addEventListener("mouseleave", () => previa && previa.pause());
+    }
+    card.addEventListener("click", () => abrirPlayer(p));
+    // prévia muda: no computador toca com o mouse em cima; no celular, quando o card
+    // aparece na tela. O arquivo só é baixado na primeira vez que precisa tocar.
+    // Com arquivo de prévia (videos/), usa ele; senão toca o próprio vídeo do Vimeo,
+    // mudo e sem controles, só enquanto precisa.
+    const fontePrevia = p.previa || p.video;
+    if (fontePrevia || p.vimeo) {
+      let previa;
+      const comando = (metodo) => previa && previa.contentWindow &&
+        previa.contentWindow.postMessage(JSON.stringify({ method: metodo }), "https://player.vimeo.com");
+      const tocar = () => {
+        card.classList.add("tocando");
+        if (previa) return fontePrevia ? previa.play().catch(() => {}) : comando("play");
+        if (fontePrevia) {
+          previa = Object.assign(document.createElement("video"), { src: fontePrevia, muted: true, loop: true, playsInline: true, preload: "auto" });
+          previa.play().catch(() => {});
+        } else {
+          previa = document.createElement("iframe");
+          previa.className = "projeto__previa-vimeo";
+          previa.src = linkVimeo(p.vimeo).replace("autoplay=1", "background=1&autoplay=1&muted=1&loop=1");
+          previa.allow = "autoplay";
+          previa.tabIndex = -1;
+          // o iframe cobre o quadrado inteiro, mesmo com vídeo em pé ou deitado
+          infoVimeo(p.vimeo).then((info) => info && info.largura && previa.style.setProperty("--proporcao", info.largura / info.altura));
+          previa.addEventListener("load", () => setTimeout(() => previa.classList.add("pronta"), 350));
+        }
+        previa.setAttribute("aria-hidden", "true");
+        card.querySelector(".projeto__capa").prepend(previa);
+      };
+      const parar = () => {
+        card.classList.remove("tocando");
+        if (!previa) return;
+        if (fontePrevia) previa.pause();
+        else comando("pause");
+      };
+      if (comMouse.matches) {
+        card.addEventListener("mouseenter", tocar);
+        card.addEventListener("mouseleave", parar);
+      } else {
+        observadorPrevias.set(card, { tocar, parar });
+        vigiaPrevias.observe(card);
+      }
     }
     grade.appendChild(card);
   });
@@ -275,9 +447,9 @@ function montarGaleria() {
   verTodos.classList.toggle("aberto", mostrarTodos);
   verTodosTexto.firstChild.textContent = mostrarTodos ? "Ver menos " : "Ver todos os projetos ";
   // linhas além das duas do layout aumentam a altura da seção
-  const linhas = Math.ceil(visiveis.length / 3);
+  const linhas = Math.ceil(visiveis.length / colunas());
   secaoGaleria.style.setProperty("--extra", `${Math.max(0, linhas - 2) * ALTURA_LINHA}px`);
-  secaoGaleria.style.setProperty("--n-cards", visiveis.length); // no celular é 1 card por linha
+  secaoGaleria.style.setProperty("--linhas", linhas); // usado na versão celular
 }
 
 document.querySelectorAll(".galeria__filtros button").forEach((botao) => {
@@ -306,7 +478,7 @@ function ajustarTituloGaleria() {
   for (const [classe, alvo] of Object.entries(larguras)) {
     const el = document.querySelector(`.${classe}`);
     el.style.transform = "none";
-    const atual = el.getBoundingClientRect().width / escalaAtual();
+    const atual = el.getBoundingClientRect().width / escalaSecao();
     el.style.transform = "";
     secaoGaleria.style.setProperty(classe.endsWith("1") ? "--sx1" : "--sx2", (alvo / atual).toFixed(3));
   }
@@ -324,7 +496,7 @@ function ajustarTituloContato() {
   for (const [classe, [variavel, alvo]] of Object.entries(larguras)) {
     const el = secao.querySelector(`.${classe}`);
     el.style.transform = "none";
-    const atual = el.getBoundingClientRect().width / escalaAtual();
+    const atual = el.getBoundingClientRect().width / escalaSecao();
     el.style.transform = "";
     secao.style.setProperty(variavel, (alvo / atual).toFixed(3));
   }
@@ -337,22 +509,47 @@ aoRedimensionar.push(ajustarTituloContato);
 const player = document.getElementById("player");
 const playerVideo = player.querySelector(".player__video");
 const playerSemVideo = player.querySelector(".player__sem-video");
+const playerEmbed = player.querySelector(".player__embed");
+
+// aceita vimeo.com/123, vimeo.com/123/abc (não listado) e player.vimeo.com/video/123?h=abc
+function linkVimeo(link) {
+  const m = String(link).match(/vimeo\.com\/(?:video\/)?(\d+)(?:\/([\da-f]+))?(?:.*[?&]h=([\da-f]+))?/i);
+  if (!m) return "";
+  const hash = m[2] || m[3];
+  return `https://player.vimeo.com/video/${m[1]}?autoplay=1&title=0&byline=0&portrait=0&dnt=1${hash ? `&h=${hash}` : ""}`;
+}
 let focoAntes = null;
 
 function abrirPlayer(p) {
   focoAntes = document.activeElement;
   player.querySelector(".player__titulo").textContent = p.titulo;
   player.querySelector(".player__desc").textContent = p.descricao;
-  playerVideo.hidden = !p.video;
-  playerSemVideo.hidden = !!p.video;
-  if (p.video) {
+  const vimeo = p.vimeo ? linkVimeo(p.vimeo) : "";
+  const local = !vimeo && p.video;
+  playerEmbed.hidden = !vimeo;
+  // proporção real do vídeo (deitado, quadrado ou em pé); até chegar, usa 16:9
+  playerEmbed.style.removeProperty("--proporcao");
+  playerEmbed.classList.remove("em-pe");
+  if (vimeo) {
+    infoVimeo(p.vimeo).then((info) => {
+      if (!info || !info.largura || player.hidden) return;
+      playerEmbed.style.setProperty("--proporcao", info.largura / info.altura);
+      playerEmbed.classList.toggle("em-pe", info.altura > info.largura);
+    });
+  }
+  playerVideo.hidden = !local;
+  playerSemVideo.hidden = !!(vimeo || local);
+  if (vimeo) {
+    playerEmbed.innerHTML = `<iframe src="${vimeo}" allow="autoplay; fullscreen; picture-in-picture" allowfullscreen title=""></iframe>`;
+    playerEmbed.querySelector("iframe").title = p.titulo;
+  } else if (local) {
     playerVideo.src = p.video;
     if (p.capa) playerVideo.poster = p.capa;
   }
   player.hidden = false;
   document.body.style.overflow = "hidden";
   player.querySelector(".player__fechar").focus();
-  if (p.video) playerVideo.play().catch(() => {});
+  if (local) playerVideo.play().catch(() => {});
 }
 function fecharPlayer() {
   if (player.hidden) return;
@@ -360,6 +557,7 @@ function fecharPlayer() {
   playerVideo.removeAttribute("src");
   playerVideo.removeAttribute("poster");
   playerVideo.load();
+  playerEmbed.innerHTML = ""; // tira o iframe: para o vídeo do Vimeo na hora
   player.hidden = true;
   document.body.style.overflow = "";
   if (focoAntes) focoAntes.focus();
@@ -421,7 +619,7 @@ function animarCursor() {
 }
 
 secaoEsp.addEventListener("mousemove", (e) => {
-  const x = (e.clientX - secaoEsp.getBoundingClientRect().left) / escalaAtual();
+  const x = (e.clientX - secaoEsp.getBoundingClientRect().left) / escalaSecao() - (mqCelular.matches ? 0 : sobraSec);
   tlAlvo = Math.min(TL.max, Math.max(TL.min, x));
   if (!tlRodando) {
     tlRodando = true;

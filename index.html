@@ -40,16 +40,29 @@
     <section class="home" id="home">
       <!-- Camadas de paralaxe (data-speed: quanto a camada "segura" no scroll;
            1 = parada na tela, 0 = rola normal, negativo = rola mais rápido) -->
-      <div class="home__bg" data-speed="0.7" aria-hidden="true"></div>
-      <img class="home__palavra" data-speed="0.45" src="bg/PORTIFOLIO.png" alt="" aria-hidden="true" />
+      <!-- fundo e palavra ficam presos na home; o notebook pode passar pra próxima seção -->
+      <div class="home__fundo">
+        <div class="home__bg" data-speed="0.7" aria-hidden="true"></div>
+        <img class="home__palavra" data-speed="0.45" src="bg/PORTIFOLIO.png" alt="" aria-hidden="true" />
+      </div>
 
       <!-- Decorações dos cantos (camada da frente) -->
       <img class="home__mao" data-speed="-0.3" src="MAO_COM_LAPIS.png" alt="" aria-hidden="true" />
-      <img class="home__laptop" data-speed="-0.3" src="COMPITADOR_AE.png" alt="" aria-hidden="true" />
+      <img class="home__laptop" data-speed="-0.08" src="COMPITADOR_AE.png" alt="" aria-hidden="true" />
 
       <img class="home__rosto" src="SVG/ONE_ROSTO.svg" alt="Avatar do João One" />
       <img class="home__portfolio" src="SVG/PORTIFOLIO.svg" alt="Portfólio" />
-      <img class="home__logo" src="SVG/LOGO_ONE.svg" alt="João One" />
+      <svg class="home__logo" viewBox="0 0 512.44 290.93" role="img" aria-label="João One" xmlns="http://www.w3.org/2000/svg">
+        <!-- os 3 O empilhados viram um slider ao clicar (main.js) -->
+        <path class="letra" data-letra="J" d="M0,160.72v-45.02h35.3v47.53c0,2.29.74,3.44,2.23,3.44h25.56c1.49,0,2.24-1.15,2.24-3.44V49.09H31.04V0h69.59v160.72q0,55.04-35.71,55.04h-29.21Q0,215.76,0,160.72Z"/>
+        <path class="letra" data-letra="O de cima" d="M199.87,0v35.91c0,1.49-.75,2.23-2.23,2.23h-41.8c-1.49,0-2.23-.74-2.23-2.23V0h-35.3v34.29q0,35.71,35.71,35.7h45.44q35.7,0,35.71-35.7V0H199.87Z"/>
+        <path class="letra" data-letra="O do meio" d="M118.31,180.05v-68.57q0-35.7,35.71-35.71h45.44q35.71,0,35.71,35.71v68.57q0,35.71-35.71,35.71h-45.44Q118.31,215.76,118.31,180.05ZM153.61,181.68q0,2.23,2.23,2.23h41.8q2.23,0,2.23-2.23v-71.82q0-2.23-2.23-2.23h-41.8q-2.23,0-2.23,2.23V181.68Z"/>
+        <path class="letra" data-letra="O de baixo" d="M153.61,290.93v-32.87c0-1.49.75-2.23,2.23-2.23h41.8c1.49,0,2.23.74,2.23,2.23v32.87h35.3v-31.25q0-35.71-35.71-35.7h-45.44q-35.7,0-35.71,35.7v31.25H153.61Z"/>
+        <path class="letra" data-letra="A" d="M248.84,133.49L288.4,0h52.75l39.56,133.49-4.26,6.5h-29.62l-6.9-24.96h-50.31l-6.9,24.96h-29.62L248.84,133.49ZM298.95,83.18h31.65l-14.61-51.33h-2.44L298.95,83.18Z"/>
+        <path class="letra" data-letra="O" d="M395.09,104.28V35.71Q395.09,0,430.95,0h45.63q35.86,0,35.86,35.71v68.57q0,35.71-35.86,35.71h-45.63Q395.09,139.99,395.09,104.28ZM430.54,105.9q0,2.24,2.24,2.23h41.97q2.24,0,2.24-2.23V34.09q0-2.23-2.24-2.24h-41.97q-2.24,0-2.24,2.24V105.9Z"/>
+        <path class="letra" data-letra="N" d="M248.84,290.92v-139.98h42.03l51.2,81.15v-81.15h38.91v139.98h-41.81l-51.43-81.15v81.15H248.84Z"/>
+        <path class="letra" data-letra="E" d="M395.59,290.92v-139.98h112.66v31.85h-72.08v20.9h65.08v31.85h-65.08v23.53h72.08v31.85H395.59Z"/>
+      </svg>
       <img class="home__cargo" src="SVG/MOTION_DESIGNER.svg" alt="Motion Designer" />
 
       <div class="home__botoes">
@@ -285,6 +298,7 @@
       <div class="player__fundo" data-fechar-player></div>
       <div class="player__caixa" role="dialog" aria-modal="true" aria-labelledby="player-titulo">
         <button type="button" class="player__fechar" aria-label="Fechar vídeo" data-fechar-player>✕</button>
+        <div class="player__embed" hidden></div>
         <video class="player__video" controls playsinline></video>
         <p class="player__sem-video">Vídeo ainda não adicionado.</p>
         <h3 class="player__titulo" id="player-titulo"></h3>
