@@ -109,8 +109,7 @@ atualizarParalaxe();
 
 // rostinho animado em loop. Chrome/Edge/Firefox: WebM transparente. Safari e iPhone não mostram
 // a transparência do WebM, então recebem a animação WebP. O desenho parado fica até a animação carregar.
-(function rostoAnimado() {
-  const rosto = home.querySelector(".home__rosto");
+document.querySelectorAll(".home__rosto, .contato__rosto").forEach(function rostoAnimado(rosto) {
   if (!rosto || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
   const ua = navigator.userAgent;
   const webkit = /iP(hone|ad|od)/.test(ua) || (/Safari/.test(ua) && !/Chrome|Chromium|Edg|Firefox|Android/.test(ua));
@@ -137,7 +136,7 @@ atualizarParalaxe();
     v.addEventListener("pause", () => v.play().catch(() => {})); // se algo pausar, volta a tocar
     v.src = "videos/rosto-loop.webm";
   }
-})();
+});
 
 // slot dos 3 "O" empilhados da logo: cada clique sobe a tira um O (o de cima some, o do meio
 // vai pra cima, o de baixo vai pro meio e surge outro embaixo). Todos os O são cópias do O do meio.
@@ -201,6 +200,13 @@ document.querySelectorAll(".rabisco").forEach((p) => {
   p.setAttribute("pathLength", "1");
   p.style.transitionDelay = `${p.dataset.delay || 0}s`;
   p.style.transitionDuration = `${p.dataset.dur || 0.4}s`;
+});
+
+// ===== Seção 3: líquido preto que enche a caixa da ferramenta no mouse =====
+document.querySelectorAll(".ferr__papel").forEach((papel) => {
+  const onda = '<svg viewBox="0 0 400 36" preserveAspectRatio="none"><path d="M0,18 C33,-4 67,-4 100,18 S167,40 200,18 S267,-4 300,18 S367,40 400,18 V36 H0 Z" /></svg>';
+  papel.insertAdjacentHTML("afterbegin",
+    `<div class="ferr__liquido" aria-hidden="true">${onda}</div><div class="ferr__liquido ferr__liquido--2" aria-hidden="true">${onda}</div>`);
 });
 
 // ===== Seção 3: estrelas das ferramentas (data-nota="3.5") =====
@@ -459,8 +465,88 @@ document.querySelectorAll(".galeria__filtros button").forEach((botao) => {
     filtroAtual = botao.dataset.filtro;
     mostrarTodos = false;
     montarGaleria();
+    filtroLiquido.escorrer();
   });
 });
+
+// ---- caixa líquida dos filtros: brota da linha e escorre até o filtro escolhido ----
+// Cada lado da caixa é uma mola: o lado da frente é mais rápido que o de trás, então ela
+// estica no caminho, abaixa um pouco e balança quando chega.
+const filtroLiquido = (() => {
+  const barra = document.querySelector(".galeria__filtros");
+  const item = document.createElement("li");
+  item.className = "filtros__liquido";
+  item.setAttribute("role", "presentation");
+  item.innerHTML = '<svg aria-hidden="true"><path /></svg>';
+  barra.appendChild(item);
+  const path = item.querySelector("path");
+  const semMovimento = matchMedia("(prefers-reduced-motion: reduce)");
+  let largura = 0, altura = 0, rodando = false, antes = 0;
+  const esq = { x: 0, v: 0, alvo: 0 }, dir = { x: 0, v: 0, alvo: 0 };
+
+  function desenhar() {
+    const base = altura - 3; // a linha tem 3px
+    const vel = (esq.v + dir.v) / 2;
+    const alt = (base - 2) * (1 - Math.min(0.3, Math.abs(vel) / 7000)); // abaixa enquanto corre
+    const topo = base - alt;
+    const tomba = Math.max(-10, Math.min(10, vel / 220)); // o topo fica pra trás, como líquido
+    const l = esq.x, r = dir.x, R = Math.min(16, (r - l) / 3), F = 16;
+    path.setAttribute("d",
+      `M0,${altura} L0,${base} L${l - F},${base} ` +
+      `C${l - F / 3},${base} ${l},${base - F / 3} ${l - tomba * 0.2},${base - F} ` +
+      `L${l - tomba},${topo + R} Q${l - tomba},${topo} ${l - tomba + R},${topo} ` +
+      `L${r - tomba - R},${topo} Q${r - tomba},${topo} ${r - tomba},${topo + R} ` +
+      `L${r - tomba * 0.2},${base - F} C${r},${base - F / 3} ${r + F / 3},${base} ${r + F},${base} ` +
+      `L${largura},${base} L${largura},${altura} Z`);
+  }
+  function mola(m, rigidez, atrito, dt) {
+    m.v += ((m.alvo - m.x) * rigidez - m.v * atrito) * dt;
+    m.x += m.v * dt;
+  }
+  function quadro(agora) {
+    const dt = Math.min(0.032, (agora - antes) / 1000) / 4;
+    antes = agora;
+    const praDireita = dir.alvo + esq.alvo > dir.x + esq.x;
+    for (let i = 0; i < 4; i++) {
+      mola(dir, praDireita ? 260 : 130, praDireita ? 22 : 17, dt);
+      mola(esq, praDireita ? 130 : 260, praDireita ? 17 : 22, dt);
+    }
+    const parado = [esq, dir].every((m) => Math.abs(m.alvo - m.x) < 0.2 && Math.abs(m.v) < 4);
+    if (parado) for (const m of [esq, dir]) { m.x = m.alvo; m.v = 0; }
+    desenhar();
+    rodando = !parado;
+    if (rodando) requestAnimationFrame(quadro);
+  }
+  function mirar() {
+    const b = barra.querySelector(".ativo");
+    esq.alvo = b.offsetLeft;
+    dir.alvo = b.offsetLeft + b.offsetWidth;
+    return b;
+  }
+  // encaixa sem animar (ao abrir e quando a tela muda de tamanho)
+  function encaixar() {
+    const b = mirar();
+    const ultimo = barra.querySelector("li:nth-last-child(2) button");
+    largura = Math.max(barra.clientWidth, ultimo.offsetLeft + ultimo.offsetWidth + 20);
+    altura = barra.clientHeight;
+    item.style.width = `${largura}px`;
+    for (const m of [esq, dir]) { m.x = m.alvo; m.v = 0; }
+    desenhar();
+    return b;
+  }
+  function escorrer() {
+    if (semMovimento.matches) { encaixar(); return; }
+    const b = mirar();
+    // celular: rola a barra até o filtro escolhido ficar no meio
+    barra.scrollTo({ left: b.offsetLeft + b.offsetWidth / 2 - barra.clientWidth / 2, behavior: "smooth" });
+    if (!rodando) { rodando = true; antes = performance.now(); requestAnimationFrame(quadro); }
+  }
+  encaixar();
+  document.fonts.ready.then(encaixar);
+  aoRedimensionar.push(encaixar);
+  return { escorrer };
+})();
+
 verTodos.addEventListener("click", () => {
   mostrarTodos = !mostrarTodos;
   montarGaleria();
@@ -473,8 +559,8 @@ mqCelular.addEventListener("change", montarGaleria);
 // título no tamanho exato da referência (a Anton é mais larga que a letra original)
 function ajustarTituloGaleria() {
   const larguras = mqCelular.matches
-    ? { "galeria__titulo-1": 222, "galeria__titulo-2": 330 }
-    : { "galeria__titulo-1": 473, "galeria__titulo-2": 698 };
+    ? { "galeria__titulo-1": 232 }
+    : { "galeria__titulo-1": 690 };
   for (const [classe, alvo] of Object.entries(larguras)) {
     const el = document.querySelector(`.${classe}`);
     el.style.transform = "none";
@@ -491,8 +577,8 @@ aoRedimensionar.push(ajustarTituloGaleria);
 function ajustarTituloContato() {
   const secao = document.querySelector(".contato");
   const larguras = mqCelular.matches
-    ? { "contato__titulo-1": ["--sx1", 350], "contato__titulo-2": ["--sx2", 218] }
-    : { "contato__titulo-1": ["--sx1", 673], "contato__titulo-2": ["--sx2", 418] };
+    ? { "contato__titulo-1": ["--sx1", 350], "contato__titulo-2": ["--sx2", 350] }
+    : { "contato__titulo-1": ["--sx1", 690], "contato__titulo-2": ["--sx2", 690] };
   for (const [classe, [variavel, alvo]] of Object.entries(larguras)) {
     const el = secao.querySelector(`.${classe}`);
     el.style.transform = "none";
@@ -567,24 +653,6 @@ document.addEventListener("keydown", (e) => {
   if (e.key === "Escape") fecharPlayer();
 });
 
-// ===== Seção 4: números contando quando a seção aparece =====
-const secaoSobre = document.querySelector(".sobre");
-const numeros = [...document.querySelectorAll(".stat__num")].map((el) => ({
-  el,
-  alvo: parseInt(el.dataset.num, 10),
-  sufixo: el.textContent.replace(/[0-9]/g, ""),
-}));
-let contou = false;
-function contarNumeros() {
-  const inicio = performance.now(), DUR = 1400;
-  (function quadro(agora) {
-    const t = Math.min(1, (agora - inicio) / DUR);
-    const ease = 1 - Math.pow(1 - t, 3);
-    for (const n of numeros) n.el.textContent = Math.round(n.alvo * ease) + n.sufixo;
-    if (t < 1) requestAnimationFrame(quadro);
-  })(inicio);
-}
-
 // ===== Seção 3: clicar na câmera dispara um flash =====
 const camera = document.querySelector(".esp__camera");
 const flash = document.querySelector(".flash-foto");
@@ -603,9 +671,9 @@ camera.addEventListener("click", () => {
 const secaoEsp = document.querySelector(".esp");
 const cursorTL = document.getElementById("cursor-timeline");
 const TL = {
-  origem: 941, // x original da linha no desenho
-  min: 695,    // bloco mais à esquerda começa em 675 → 20px de folga
-  max: 1150,   // bloco mais à direita termina em 1170 → 20px de folga
+  origem: 976, // x original da linha no desenho
+  min: 730,    // bloco mais à esquerda começa em 710 → 20px de folga
+  max: 1185,   // bloco mais à direita termina em 1205 → 20px de folga
 };
 let tlAlvo = TL.origem;
 let tlAtual = TL.origem;
@@ -635,13 +703,37 @@ const observador = new IntersectionObserver(
       const secao = entrada.target;
       if (entrada.intersectionRatio >= 0.45) {
         secao.classList.add("desenhar");
-        if (secao === secaoSobre && !contou) { contou = true; contarNumeros(); }
       } else if (entrada.intersectionRatio === 0) {
         secao.classList.remove("desenhar");
-        if (secao === secaoSobre) contou = false;
       }
     }
   },
   { threshold: [0, 0.45] }
 );
 document.querySelectorAll("[data-anima]").forEach((s) => observador.observe(s));
+
+// ===== Contato: o rostinho reage =====
+// Passar o mouse no "Vamos conversar" → pulinho. Clicar no rostinho → pulinho, brilho nos óculos e balão.
+(function rostinhoReage() {
+  const marca = document.querySelector(".contato__marca");
+  const balao = marca.querySelector(".contato__balao");
+  const FALAS = ["Bora?", "Chama aí!", "Tô on!"];
+  let vez = 0, some;
+  const pular = () => {
+    if (marca.classList.contains("pulando")) return; // deixa terminar o pulo
+    marca.classList.add("pulando");
+  };
+  marca.addEventListener("animationend", (e) => {
+    if (e.animationName === "rosto-pulo") marca.classList.remove("pulando");
+  });
+  document.querySelector(".contato__botao").addEventListener("mouseenter", pular);
+  marca.addEventListener("click", () => {
+    pular();
+    balao.textContent = FALAS[vez++ % FALAS.length];
+    marca.classList.remove("falando");
+    void marca.offsetWidth; // reinicia o brilho mesmo clicando várias vezes
+    marca.classList.add("falando");
+    clearTimeout(some);
+    some = setTimeout(() => marca.classList.remove("falando"), 1900);
+  });
+})();
