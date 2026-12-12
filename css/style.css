@@ -364,6 +364,59 @@ svg.home__logo { height: auto; overflow: visible; }
 }
 .reel__video:fullscreen { width: 100%; height: 100%; }
 
+/* ---- "estou cozinhando": faixa de isolamento enquanto o Motion Reel não fica pronto ---- */
+.cozinha { position: absolute; inset: 0; overflow: hidden; display: grid; place-items: center; --faixa-h: 150px; }
+.cozinha__faixa { grid-area: 1 / 1; }
+.cozinha__faixa {
+  position: relative;
+  width: 160%;
+  height: var(--faixa-h);
+  display: flex; align-items: center; overflow: hidden;
+  transform: translateY(calc(var(--faixa-h) * .25)) rotate(-9deg);
+  background: var(--branco);
+  box-shadow: 0 10px 0 -2px rgba(0, 0, 0, .35);
+}
+/* listras nas bordas, como fita de isolamento */
+.cozinha__faixa::before, .cozinha__faixa::after {
+  content: ""; position: absolute; left: 0; right: 0; height: calc(var(--faixa-h) * .15);
+  background: repeating-linear-gradient(-45deg, #111 0 26px, var(--vermelho) 26px 52px);
+}
+.cozinha__faixa::before { top: 0; }
+.cozinha__faixa::after { bottom: 0; }
+.cozinha__trilho { display: flex; width: max-content; animation: cozinha-rolar 22s linear infinite; }
+/* a segunda faixa cruza por trás, inclinada pro outro lado e rolando ao contrário */
+.cozinha__faixa--2 { transform: translateY(calc(var(--faixa-h) * -.35)) rotate(7deg); filter: brightness(.9); }
+.cozinha__faixa--2 .cozinha__trilho { animation-direction: reverse; animation-duration: 26s; }
+.cozinha__grupo { display: flex; }
+.cozinha__item {
+  display: flex; align-items: center; gap: calc(var(--faixa-h) * .45);
+  padding: 0 calc(var(--faixa-h) * .225); /* mesmo espaço dos dois lados do texto */
+  font: 400 calc(var(--faixa-h) * .46)/1 "Anton", sans-serif;
+  letter-spacing: .03em; text-transform: uppercase; white-space: nowrap;
+  color: var(--vermelho);
+}
+@keyframes cozinha-rolar { to { transform: translateX(-50%); } }
+
+/* panelão: colher mexendo, foguinho e vapor */
+.panela { width: calc(var(--faixa-h) * .56); height: calc(var(--faixa-h) * .58); /* cabe na parte branca, sem passar nas listras */ overflow: visible; flex: none; }
+.panela__corpo { fill: #141414; }
+.panela__brilho { fill: rgba(255, 255, 255, .22); }
+.panela__colher line { stroke: #141414; stroke-width: 5; stroke-linecap: round; }
+.panela__colher ellipse { fill: #141414; }
+.panela__colher { transform-origin: 60px 70px; animation: colher-mexe 1.4s ease-in-out infinite alternate; }
+@keyframes colher-mexe { from { transform: rotate(-22deg); } to { transform: rotate(14deg); } }
+.panela__fogo path { fill: var(--vermelho); transform-box: fill-box; transform-origin: 50% 100%; animation: fogo .35s ease-in-out infinite alternate; }
+.panela__fogo path:nth-child(2) { animation-delay: -.15s; animation-duration: .28s; }
+.panela__fogo path:nth-child(3) { animation-delay: -.25s; }
+@keyframes fogo { from { transform: scale(.85, .75); } to { transform: scale(1.05, 1.1); } }
+.panela__vapor path { fill: none; stroke: #9a9a96; stroke-width: 3.5; stroke-linecap: round; opacity: 0; animation: vapor 2.2s ease-out infinite; }
+.panela__vapor path:nth-child(2) { animation-delay: .7s; }
+.panela__vapor path:nth-child(3) { animation-delay: 1.4s; }
+@keyframes vapor { 0% { opacity: 0; transform: translateY(8px); } 30% { opacity: .9; } 100% { opacity: 0; transform: translateY(-14px); } }
+/* fora da tela fica parado (não gasta nada à toa) */
+.reel:not(.desenhar) .cozinha *, .reel:not(.desenhar) .cozinha *::before { animation-play-state: paused; }
+@media (prefers-reduced-motion: reduce) { .cozinha * { animation: none !important; } .panela__vapor path { opacity: .6; } }
+
 /* fitas adesivas por cima da moldura — "coladas" depois que a moldura é desenhada */
 .reel__fita     { z-index: 5; pointer-events: none; opacity: 0; }
 .reel.desenhar .reel__fita {
@@ -1717,6 +1770,10 @@ svg.home__logo { height: auto; overflow: visible; }
   .reel__destaque { left: 354px; top: 432px; width: 26px; }
   .reel__rosto   { left: 290px; top: 452px; width: 74px; filter: drop-shadow(1.5px 0 0 #fff) drop-shadow(-1.5px 0 0 #fff) drop-shadow(0 1.5px 0 #fff) drop-shadow(0 -1.5px 0 #fff) drop-shadow(-3px 3px 0 var(--vermelho)); }
   .reel__video   { left: 20px; top: 190px; width: 350px; height: 197px; }
+  .cozinha { --faixa-h: 46px; }
+  .cozinha__faixa::before, .cozinha__faixa::after { background: repeating-linear-gradient(-45deg, #111 0 8px, var(--vermelho) 8px 16px); }
+  .cozinha__faixa { box-shadow: 0 4px 0 -1px rgba(0, 0, 0, .35); }
+  .panela__colher line { stroke-width: 6; }
   .reel__fita--1 { left: 296px; top: 176px; width: 82px; }
   .reel__fita--2 { left: -6px;  top: 356px; width: 70px; }
   .reel__tela-cheia { left: 0; top: 420px; width: 390px; justify-content: center; gap: 12px; font-size: 20px; }

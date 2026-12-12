@@ -332,15 +332,15 @@ document.querySelectorAll(".faixa__trilho").forEach((trilho) => {
 //   (com Vimeo, a capa e o formato do player — deitado/em pé — vêm sozinhos do próprio vídeo)
 // Temas: motion, social, branding, comerciais, youtube.
 const PROJETOS = [
-  { titulo: "Chip na Copa",                      descricao: "", tema: "motion",     vimeo: "https://vimeo.com/1254083986/0f1351f589", previa: "", capa: "" },
-  { titulo: "Quinzena Loja do Reparador",        descricao: "", tema: "comerciais", vimeo: "https://vimeo.com/1254628565/e820143d3e", previa: "", capa: "" },
-  { titulo: "Finalização Black November",        descricao: "", tema: "comerciais", vimeo: "https://vimeo.com/1254629942/d1c7e39930", previa: "", capa: "" },
-  { titulo: "5 Dicas ChipCarreiras",             descricao: "", tema: "social",     vimeo: "https://vimeo.com/1254628372/59dd62af57", previa: "", capa: "" },
-  { titulo: "Dicas de Produtividade",            descricao: "", tema: "social",     vimeo: "https://vimeo.com/1254630768/45d7651b12", previa: "", capa: "" },
-  { titulo: "Animação V15 DieselDiag",           descricao: "", tema: "motion",     vimeo: "https://vimeo.com/1254628255/035ef5abbb", previa: "", capa: "" },
-  { titulo: "ATT V15",                           descricao: "", tema: "motion",     vimeo: "https://vimeo.com/1254628371/3284236cdc", previa: "", capa: "" },
-  { titulo: "Motion Novas Cargas OBDMAP",        descricao: "", tema: "motion",     vimeo: "https://vimeo.com/1254628520/0b887ab5a1", previa: "", capa: "" },
-  { titulo: "Black November Loja do Reparador",  descricao: "", tema: "comerciais", vimeo: "https://vimeo.com/1254628517/d19bec2b8b", previa: "", capa: "" },
+  { titulo: "Chip na Copa",                      descricao: "", tema: "motion",     vimeo: "https://vimeo.com/1254083986/0f1351f589", previa: "videos/previas/chip-na-copa.mp4", capa: "" },
+  { titulo: "Quinzena Loja do Reparador",        descricao: "", tema: "comerciais", vimeo: "https://vimeo.com/1254628565/e820143d3e", previa: "videos/previas/quinzena-loja-do-reparador.mp4", capa: "" },
+  { titulo: "Finalização Black November",        descricao: "", tema: "comerciais", vimeo: "https://vimeo.com/1254629942/d1c7e39930", previa: "videos/previas/finalizacao-black-november.mp4", capa: "" },
+  { titulo: "5 Dicas ChipCarreiras",             descricao: "", tema: "social",     vimeo: "https://vimeo.com/1254628372/59dd62af57", previa: "videos/previas/5-dicas-chipcarreiras.mp4", capa: "" },
+  { titulo: "Dicas de Produtividade",            descricao: "", tema: "social",     vimeo: "https://vimeo.com/1254630768/45d7651b12", previa: "videos/previas/dicas-de-produtividade.mp4", capa: "" },
+  { titulo: "Animação V15 DieselDiag",           descricao: "", tema: "motion",     vimeo: "https://vimeo.com/1254628255/035ef5abbb", previa: "videos/previas/animacao-v15-dieseldiag.mp4", capa: "" },
+  { titulo: "ATT V15",                           descricao: "", tema: "motion",     vimeo: "https://vimeo.com/1254628371/3284236cdc", previa: "videos/previas/att-v15.mp4", capa: "" },
+  { titulo: "Motion Novas Cargas OBDMAP",        descricao: "", tema: "motion",     vimeo: "https://vimeo.com/1254628520/0b887ab5a1", previa: "videos/previas/novas-cargas-obdmap.mp4", capa: "" },
+  { titulo: "Black November Loja do Reparador",  descricao: "", tema: "comerciais", vimeo: "https://vimeo.com/1254628517/d19bec2b8b", previa: "videos/previas/black-november-loja-do-reparador.mp4", capa: "" },
 ];
 const TEMAS = {
   motion: "Motion Design",
@@ -432,6 +432,7 @@ function montarGaleria() {
         if (previa) return fontePrevia ? previa.play().catch(() => {}) : comando("play");
         if (fontePrevia) {
           previa = Object.assign(document.createElement("video"), { src: fontePrevia, muted: true, loop: true, playsInline: true, preload: "auto" });
+          previa.setAttribute("muted", ""); previa.setAttribute("playsinline", ""); previa.disablePictureInPicture = true;
           previa.play().catch(() => {});
         } else {
           previa = document.createElement("iframe");
