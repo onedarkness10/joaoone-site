@@ -123,12 +123,27 @@
             <feTurbulence type="fractalNoise" baseFrequency="0.8" numOctaves="2" result="ruido" />
             <feDisplacementMap in="SourceGraphic" in2="ruido" scale="3" />
           </filter>
+          <!-- pinta de vermelho imagens brancas (destaques) -->
+          <filter id="tingir-vermelho" color-interpolation-filters="sRGB">
+            <feColorMatrix type="matrix" values="0 0 0 0 0.62  0 0 0 0 0.18  0 0 0 0 0.216  0 0 0 1 0" />
+          </filter>
           <!-- contorno branco (usado no rosto do canto via CSS) -->
           <filter id="contorno-branco" x="-10%" y="-10%" width="120%" height="120%">
             <feMorphology in="SourceAlpha" operator="dilate" radius="4" result="grosso" />
             <feFlood flood-color="#ffffff" />
             <feComposite in2="grosso" operator="in" result="contorno" />
             <feMerge><feMergeNode in="contorno" /><feMergeNode in="SourceGraphic" /></feMerge>
+          </filter>
+
+          <!-- contorno branco + sombra vermelha dura (rosto do canto do Reel) -->
+          <filter id="contorno-sombra" x="-15%" y="-10%" width="125%" height="125%" color-interpolation-filters="sRGB">
+            <feMorphology in="SourceAlpha" operator="dilate" radius="4" result="grosso" />
+            <feFlood flood-color="#ffffff" />
+            <feComposite in2="grosso" operator="in" result="contorno" />
+            <feOffset in="grosso" dx="-6" dy="6" result="desloc" />
+            <feFlood flood-color="#9e2e37" />
+            <feComposite in2="desloc" operator="in" result="sombra" />
+            <feMerge><feMergeNode in="sombra" /><feMergeNode in="contorno" /><feMergeNode in="SourceGraphic" /></feMerge>
           </filter>
 
           <!-- lápis: some no começo e no fim do traço (os dois ficam embaixo) -->
@@ -176,8 +191,8 @@
 
         <!-- zigue-zague da direita: traço de lápis fino com degradê no começo e no fim -->
         <g filter="url(#giz-lapis)">
-          <path class="rabisco lapis" data-delay="0.9" data-dur="0.45" d="M1747,864 L1761,677 L1779,836 L1815,744 L1887,873" />
-          <path class="rabisco lapis fina" data-delay="1.1" data-dur="0.4" d="M1739,868 L1752,696 L1771,846 L1810,758 L1877,874" />
+          <path class="rabisco lapis vermelho" data-delay="0.9" data-dur="0.45" d="M1747,864 L1761,677 L1779,836 L1815,744 L1887,873" />
+          <path class="rabisco lapis fina vermelho" data-delay="1.1" data-dur="0.4" d="M1739,868 L1752,696 L1771,846 L1810,758 L1877,874" />
         </g>
 
         <!-- sublinhado do "REEL" + zigue-zague: traço de lápis com degradê -->
@@ -211,9 +226,9 @@
           <path class="rabisco fino" data-delay="0" data-dur="0.25" d="M165,128 L243,127" />
           <path class="rabisco fino" data-delay="0.25" data-dur="0.35" d="M243,131 L172,133 L229,136 L203,141" />
           <path class="rabisco fino" data-delay="0.45" data-dur="0.55"
-            d="M262,104 C258,79 300,66 334,69 C362,72 371,90 362,106 C350,124 302,128 278,120 C258,113 255,98 270,87 C292,73 340,71 357,83" />
-          <path class="rabisco" data-delay="1.3" data-dur="0.3" d="M22,447 L208,446" />
-          <path class="rabisco fino" data-delay="1.6" data-dur="0.35" d="M208,450 L44,454 L132,461" />
+            d="M256,106 C250,78 296,60 334,62 C368,64 382,86 374,106 C364,128 306,136 278,128 C252,120 248,100 262,86 C282,68 338,64 360,78" />
+          <path class="rabisco" data-delay="1.3" data-dur="0.3" d="M94,447 L280,446" />
+          <path class="rabisco fino" data-delay="1.6" data-dur="0.35" d="M280,450 L116,454 L204,461" />
         </g>
       </svg>
     </section>
@@ -246,9 +261,7 @@
         <li><button type="button" class="ativo" data-filtro="todos">Todos</button></li>
         <li><button type="button" data-filtro="motion">Motion Design</button></li>
         <li><button type="button" data-filtro="social">Social Media</button></li>
-        <li><button type="button" data-filtro="branding">Branding</button></li>
         <li><button type="button" data-filtro="comerciais">Comerciais</button></li>
-        <li><button type="button" data-filtro="youtube">YouTube</button></li>
       </ul>
 
       <div class="galeria__grade" id="galeria-grade"></div>
@@ -266,7 +279,7 @@
           <!-- balão em volta da frase -->
           <path class="rabisco fino" data-delay="0.3" data-dur="0.7" transform="translate(170 0)" d="M1010,92 C1068,124 1072,190 998,214 C920,236 790,232 730,202 C680,176 690,120 760,94 C840,66 960,66 1030,96 C1048,104 1058,114 1062,124" />
           <!-- coroinha em cima do balão -->
-          <path class="rabisco fino" data-delay="0.85" data-dur="0.35" transform="translate(170 0)" d="M972,74 L976,44 L990,60 L998,38 L1008,60 L1022,46 L1012,76 Z" />
+          <path class="rabisco fino vermelho" data-delay="0.85" data-dur="0.35" transform="translate(170 0)" d="M972,74 L976,44 L990,60 L998,38 L1008,60 L1022,46 L1012,76 Z" />
           <!-- tracinhos à esquerda do primeiro card -->
           <path class="rabisco fino" data-delay="1.3" data-dur="0.15" d="M130,454 L156,458" />
           <path class="rabisco fino" data-delay="1.36" data-dur="0.15" d="M138,430 L154,446" />
@@ -282,7 +295,7 @@
         <g filter="url(#giz)">
           <path class="rabisco fino" data-delay="0.3" data-dur="0.7" d="M338,50 C364,60 366,94 332,104 C300,113 258,108 246,94 C236,80 246,56 274,48 C300,41 332,44 348,58" />
           <path class="rabisco fino" data-delay="0.85" data-dur="0.35" d="M318,40 L320,26 L327,34 L331,23 L336,34 L343,27 L338,41 Z" />
-          <path class="rabisco" data-delay="0.6" data-dur="0.35" d="M78,157 L252,156 M252,160 L90,162 L226,167" />
+          <path class="rabisco" data-delay="0.6" data-dur="0.35" d="M67,140 L207,139 M207,142 L77,144 L186,148" />
         </g>
       </svg>
     </section>
@@ -493,8 +506,8 @@
       <!-- rabiscos da versão celular -->
       <svg class="sobre__rabiscos-mob" viewBox="0 0 390 470" aria-hidden="true">
         <g filter="url(#giz)">
-          <path class="rabisco fino" data-delay="0.6" data-dur="0.5" d="M182,231 C194,223 228,222 238,233 C247,245 220,252 196,250 C182,248 180,237 190,230 C199,224 218,223 230,226" />
-          <path class="rabisco fino" data-delay="0.3" data-dur="0.35" d="M228,216 L304,214 M232,222 C254,220 278,220 306,220" />
+          <path class="rabisco fino" data-delay="0.6" data-dur="0.5" d="M170,262 C176,248 212,245 222,256 C231,268 206,277 186,275 C169,273 164,261 176,252 C188,245 208,246 220,250" />
+          <path class="rabisco fino" data-delay="0.3" data-dur="0.35" d="M150,233 L292,231 M156,239 C200,237 250,237 294,237" />
         </g>
       </svg>
       <svg class="sobre__rabiscos" viewBox="0 0 1920 1095" aria-hidden="true">
@@ -507,7 +520,7 @@
           <!-- sublinhado do título -->
           <path class="rabisco" transform="translate(0 2)" data-delay="0.55" data-dur="0.35" d="M738,432 L882,429 M746,440 C790,436 836,437 884,435 M790,446 L872,442 L816,450 L868,449" />
           <!-- círculo em "o João." -->
-          <path class="rabisco fino" transform="translate(0 -18)" data-delay="0.75" data-dur="0.5" d="M528,483 C560,474 615,475 620,501 C625,527 572,536 540,531 C517,528 515,501 532,488 C547,479 572,477 588,479" />
+          <path class="rabisco fino vermelho" transform="translate(0 -18)" data-delay="0.75" data-dur="0.5" d="M528,483 C560,474 615,475 620,501 C625,527 572,536 540,531 C517,528 515,501 532,488 C547,479 572,477 588,479" />
         </g>
       </svg>
     </section>
@@ -552,13 +565,13 @@
       <ul class="contato__lista">
         <li style="left:320px"><a href="mailto:onee.contatos@gmail.com"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M3,7 H29 V25 H3 Z M3,7 L16,18 L29,7" /></svg>onee.contatos@gmail.com</a></li>
         <li style="left:913px"><a href="https://www.instagram.com/joao.one_/" target="_blank" rel="noopener"><svg viewBox="0 0 32 32" aria-hidden="true"><rect x="4" y="4" width="24" height="24" rx="7" /><circle cx="16" cy="16" r="5.5" /><circle cx="23" cy="9" r="1" /></svg>@joao.one_</a></li>
-        <li style="left:1305px"><a href="https://www.youtube.com/@onedarkness01" target="_blank" rel="noopener"><svg viewBox="0 0 32 32" aria-hidden="true"><rect x="2.5" y="6" width="27" height="20" rx="6" /><path d="M13,11.5 L20.5,16 L13,20.5 Z" /></svg>@onedarkness01</a></li>
+        <li style="left:1305px"><a href="https://www.linkedin.com/in/jo%C3%A3o-lucas-favaro-b7a515296/" target="_blank" rel="noopener"><svg viewBox="0 0 32 32" aria-hidden="true"><rect x="3.5" y="3.5" width="25" height="25" rx="5" /><path d="M10.5 13.5v9M10.5 9.5v.01M15.5 22.5v-5.2a3.4 3.4 0 0 1 6.8 0v5.2M15.5 13.5v9" /></svg>João Lucas Favaro</a></li>
       </ul>
 
       <!-- rabiscos (pretos, sobre o papel claro) -->
       <svg class="contato__rabiscos-mob" viewBox="0 0 390 300" aria-hidden="true">
         <g filter="url(#giz)">
-          <path class="rabisco" data-delay="0.4" data-dur="0.35" d="M148,226 L238,223 M154,233 C180,230 208,230 240,230" />
+          <path class="rabisco" data-delay="0.4" data-dur="0.35" d="M172,238 L364,235 M178,245 C232,242 300,242 366,242" />
         </g>
       </svg>
       <svg class="contato__rabiscos" viewBox="0 0 1920 1080" aria-hidden="true">

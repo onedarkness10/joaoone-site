@@ -37,8 +37,13 @@ const escalaAtual = () => (mqCelular.matches ? escalaMob : escala);
 // mesma coisa, pras seções 2 em diante (reel, galeria, especialidades, sobre, contato)
 const escalaSecao = () => (mqCelular.matches ? escalaMob : escalaSec);
 const aoRedimensionar = []; // funções que remedem coisas quando a tela muda
-let timerResize;
+let timerResize, larguraAntes = document.documentElement.clientWidth;
 window.addEventListener("resize", () => {
+  // no celular a barra de endereço some/aparece ao rolar e muda só a altura da janela:
+  // nada do layout do celular depende da altura, então ignora (era o que travava o iPhone)
+  const largura = document.documentElement.clientWidth;
+  if (mqCelular.matches && largura === larguraAntes) return;
+  larguraAntes = largura;
   aplicarEscala();
   clearTimeout(timerResize);
   timerResize = setTimeout(() => aoRedimensionar.forEach((fn) => fn()), 150);
@@ -126,7 +131,16 @@ document.querySelectorAll(".home__rosto, .contato__rosto").forEach(function rost
   };
   if (webkit) {
     const img = new Image();
-    img.onload = () => trocar(img);
+    const parado = rosto.getAttribute("src");
+    img.onload = () => {
+      img.onload = null;
+      trocar(img);
+      // fora da tela volta pro desenho parado: o WebP animado pesa no iPhone
+      new IntersectionObserver(([e]) => {
+        const quer = e.isIntersecting ? "videos/rosto-loop.webp" : parado;
+        if (img.getAttribute("src") !== quer) img.src = quer;
+      }, { rootMargin: "100px" }).observe(img);
+    };
     img.src = "videos/rosto-loop.webp";
   } else {
     const v = Object.assign(document.createElement("video"), { muted: true, loop: true, autoplay: true, playsInline: true, preload: "auto" });
@@ -290,20 +304,21 @@ document.querySelectorAll(".faixa__trilho").forEach((trilho) => {
 
   // bordas cortadas em cima e embaixo, com uma linha clara seguindo o corte
   const W = faixa.offsetWidth, H = faixa.offsetHeight;
+  const k = H / 140; // no celular a faixa é menor: o corte encolhe junto
   const cima = [], baixo = [];
-  for (let x = 0; x <= W; x += 14 + Math.random() * 18) {
-    cima.push([x, 4 + Math.random() * 9]);
-    baixo.push([x, H - 4 - Math.random() * 9]);
+  for (let x = 0; x <= W; x += (14 + Math.random() * 18) * k) {
+    cima.push([x, (4 + Math.random() * 9) * k]);
+    baixo.push([x, H - (4 + Math.random() * 9) * k]);
   }
-  cima.push([W, 6]);
-  baixo.push([W, H - 6]);
+  cima.push([W, 6 * k]);
+  baixo.push([W, H - 6 * k]);
   const pts = [...cima, ...baixo.slice().reverse()];
   faixa.style.clipPath = `polygon(${pts.map(([x, y]) => `${x.toFixed(1)}px ${y.toFixed(1)}px`).join(",")})`;
   const linha = (lista, dy) => lista.map(([x, y]) => `${x.toFixed(1)},${(y + dy).toFixed(1)}`).join(" ");
   faixa.insertAdjacentHTML(
     "beforeend",
     `<svg class="faixa__corte" viewBox="0 0 ${W} ${H}" aria-hidden="true">
-       <polyline points="${linha(cima, 3)}" /><polyline points="${linha(baixo, -3)}" />
+       <polyline points="${linha(cima, 3 * k)}" /><polyline points="${linha(baixo, -3 * k)}" />
      </svg>`
   );
 });
@@ -317,15 +332,15 @@ document.querySelectorAll(".faixa__trilho").forEach((trilho) => {
 //   (com Vimeo, a capa e o formato do player — deitado/em pé — vêm sozinhos do próprio vídeo)
 // Temas: motion, social, branding, comerciais, youtube.
 const PROJETOS = [
-  { titulo: "Chip na Copa",    descricao: "",                                    tema: "motion",     vimeo: "https://vimeo.com/1254083986/0f1351f589", previa: "", capa: "" },
-  { titulo: "Nome do projeto", descricao: "Identidade visual + motion.",          tema: "branding",   video: "", capa: "" },
-  { titulo: "Nome do projeto", descricao: "Conteúdo para redes sociais.",         tema: "social",     video: "", capa: "" },
-  { titulo: "Nome do projeto", descricao: "Motion para aplicativo.",              tema: "motion",     video: "", capa: "" },
-  { titulo: "Nome do projeto", descricao: "Comercial para e-commerce.",           tema: "comerciais", video: "", capa: "" },
-  { titulo: "Nome do projeto", descricao: "Abertura animada para canal.",         tema: "youtube",    video: "", capa: "" },
-  { titulo: "Nome do projeto", descricao: "Reels animados.",                      tema: "social",     video: "", capa: "" },
-  { titulo: "Nome do projeto", descricao: "Logo animado.",                        tema: "branding",   video: "", capa: "" },
-  { titulo: "Nome do projeto", descricao: "Edição + motion para vídeo.",          tema: "youtube",    video: "", capa: "" },
+  { titulo: "Chip na Copa",                      descricao: "", tema: "motion",     vimeo: "https://vimeo.com/1254083986/0f1351f589", previa: "", capa: "" },
+  { titulo: "Quinzena Loja do Reparador",        descricao: "", tema: "comerciais", vimeo: "https://vimeo.com/1254628565/e820143d3e", previa: "", capa: "" },
+  { titulo: "Finalização Black November",        descricao: "", tema: "comerciais", vimeo: "https://vimeo.com/1254629942/d1c7e39930", previa: "", capa: "" },
+  { titulo: "5 Dicas ChipCarreiras",             descricao: "", tema: "social",     vimeo: "https://vimeo.com/1254628372/59dd62af57", previa: "", capa: "" },
+  { titulo: "Dicas de Produtividade",            descricao: "", tema: "social",     vimeo: "https://vimeo.com/1254630768/45d7651b12", previa: "", capa: "" },
+  { titulo: "Animação V15 DieselDiag",           descricao: "", tema: "motion",     vimeo: "https://vimeo.com/1254628255/035ef5abbb", previa: "", capa: "" },
+  { titulo: "ATT V15",                           descricao: "", tema: "motion",     vimeo: "https://vimeo.com/1254628371/3284236cdc", previa: "", capa: "" },
+  { titulo: "Motion Novas Cargas OBDMAP",        descricao: "", tema: "motion",     vimeo: "https://vimeo.com/1254628520/0b887ab5a1", previa: "", capa: "" },
+  { titulo: "Black November Loja do Reparador",  descricao: "", tema: "comerciais", vimeo: "https://vimeo.com/1254628517/d19bec2b8b", previa: "", capa: "" },
 ];
 const TEMAS = {
   motion: "Motion Design",
@@ -337,7 +352,7 @@ const TEMAS = {
 // cards quadrados: 4 por linha no computador, 2 no celular
 const colunas = () => (mqCelular.matches ? 2 : 4);
 const porTela = () => colunas() * 2; // duas linhas visíveis antes de clicar em "ver todos"
-const ALTURA_LINHA = 462; // altura de um card (440) + espaço entre linhas (22)
+const ALTURA_LINHA = 510; // altura de um card 3x4 (488) + espaço entre linhas (22)
 
 const secaoGaleria = document.querySelector(".galeria");
 const grade = document.getElementById("galeria-grade");
@@ -367,7 +382,7 @@ const vigiaPrevias = new IntersectionObserver(
     const acoes = observadorPrevias.get(e.target);
     if (acoes) (e.isIntersecting ? acoes.tocar : acoes.parar)();
   }),
-  { threshold: 0.6 }
+  { threshold: 0.15 } // começa a tocar assim que um pedacinho do card aparece
 );
 
 function montarGaleria() {
@@ -421,7 +436,7 @@ function montarGaleria() {
         } else {
           previa = document.createElement("iframe");
           previa.className = "projeto__previa-vimeo";
-          previa.src = linkVimeo(p.vimeo).replace("autoplay=1", "background=1&autoplay=1&muted=1&loop=1");
+          previa.src = linkVimeo(p.vimeo).replace("autoplay=1", "background=1&autoplay=1&muted=1&loop=1" + (mqCelular.matches ? "&quality=360p" : ""));
           previa.allow = "autoplay";
           previa.tabIndex = -1;
           // o iframe cobre o quadrado inteiro, mesmo com vídeo em pé ou deitado
@@ -435,15 +450,12 @@ function montarGaleria() {
         card.classList.remove("tocando");
         if (!previa) return;
         if (fontePrevia) previa.pause();
+        else if (mqCelular.matches) { previa.remove(); previa = null; } // celular: libera a memória
         else comando("pause");
       };
-      if (comMouse.matches) {
-        card.addEventListener("mouseenter", tocar);
-        card.addEventListener("mouseleave", parar);
-      } else {
-        observadorPrevias.set(card, { tocar, parar });
-        vigiaPrevias.observe(card);
-      }
+      // todos os cards tocam a prévia sozinhos enquanto aparecem na tela (computador e celular)
+      observadorPrevias.set(card, { tocar, parar });
+      vigiaPrevias.observe(card);
     }
     grade.appendChild(card);
   });
